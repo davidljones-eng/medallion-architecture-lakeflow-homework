@@ -12,7 +12,8 @@ Solution to [Spark Homework 1](https://github.com/EcZachly/medallion-architectur
 | `fetch_yahoo.py` | Yahoo download with retries, and the saved-download loader |
 | `fetch_snapshot.py`, `yahoo_snapshot.json` | Saves a Yahoo download for workspaces that cannot reach Yahoo |
 | `evidence.md` | Databricks run, using a saved Yahoo download |
-| `databricks-run.html` | Notebook exported from that run, with its output |
+| `databricks-run.txt`, `databricks-run.html` | Notebook exported from that run, with its output, as plain text and as exported |
+| `databricks-yahoo-failure.md` | Errors showing that Databricks cannot reach Yahoo |
 | `evidence-live.md`, `evidence-live-output.txt` | Live Yahoo run on local Spark, with its notebook output |
 | `lake-flow.md` | Diagram |
 | `run_local.py` | Runs the same notebooks on local Spark and Delta |
@@ -51,5 +52,6 @@ This writes its report to `.local/evidence.md` and keeps the tables in `.local/`
 
 - Bronze fails without writing if any ticker is still missing after 3 attempts. The lab skips failed tickers instead.
 - The weekend rule covers only AAPL, MSFT, and NVDA, because tickers such as `BTC-USD` trade on weekends.
+- Crossovers use `1d` bars only. The monthly rollup keeps every interval.
 - SMAs average the closes exactly as stored in Silver and round once, to the nearest double. A plain floating-point average can produce a false crossover on a flat price. Signals compare the published SMA values.
 - Market holidays and stale prices are not checked.

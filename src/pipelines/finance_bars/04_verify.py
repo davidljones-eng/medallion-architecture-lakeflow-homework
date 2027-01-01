@@ -95,11 +95,30 @@ silver_rows = {(r.symbol, r.m): (r.n, r.v) for r in silver.groupBy(
     F.count(F.lit(1)).alias("n"), F.sum("volume").alias("v")).collect()}
 assert gold_rows == silver_rows, "Monthly Gold does not reconcile to Silver."
 pick = max(k for k in gold_rows if k[0] == symbols[0])
-section("Monthly Gold reconciled to Silver", f"{pick[0]}, {pick[1]:%Y-%m}:", "", *md_table(
-    ("Source", "Sessions", "Total volume"),
-    [(name, rows[pick][0], f"{rows[pick][1]:,.0f}")
-     for name, rows in (("Gold", gold_rows), ("Silver", silver_rows))]),
-    "", f"All {len(gold_rows)} ticker-months match.")
+symbol, month = pick
+silver_sql = f"""SELECT bar_date, volume
+FROM {table('silver')}
+WHERE symbol = '{symbol}' AND bar_interval = '1d' AND trunc(bar_date, 'MONTH') = DATE '{month}'
+ORDER BY bar_date"""
+gold_sql = f"""SELECT observed_sessions, total_volume
+FROM {table('gold_monthly')}
+WHERE symbol = '{symbol}' AND bar_interval = '1d' AND bar_month = DATE '{month}'"""
+days = spark.sql(silver_sql).collect()
+gold_row = spark.sql(gold_sql).first()
+payload = next(json.loads(p.payload) for p in pages if p.symbol == symbol)
+bronze_volume = {bar["date"]: bar["volume"] for bar in payload}
+assert all(bronze_volume[str(d.bar_date)] == d.volume for d in days), "Silver and Bronze volumes differ."
+total = sum(d.volume for d in days)
+assert (len(days), total) == (gold_row.observed_sessions, gold_row.total_volume), "Gold and Silver differ."
+section("Monthly Gold reconciled to Silver", f"{symbol}, {month:%Y-%m}, batch `{batch_id}`.", "",
+        "```sql", "-- Silver", silver_sql + ";", "", "-- Gold", gold_sql + ";", "```", "",
+        "Silver rows returned, next to the same dates in this batch's Bronze snapshot:", "",
+        *md_table(("Date", "Silver volume", "Bronze volume"),
+                  [(d.bar_date, f"{d.volume:,.0f}", f"{bronze_volume[str(d.bar_date)]:,.0f}") for d in days]),
+        "", *md_table(("Source", "Sessions", "Total volume"), [
+            ("Silver rows above, added up", len(days), f"{total:,.0f}"),
+            ("Gold row", gold_row.observed_sessions, f"{gold_row.total_volume:,.0f}")]),
+        "", f"All {len(gold_rows)} ticker-months match.")
 
 # COMMAND ----------
 # Recompute signals and SMAs in plain Python from Silver closes, without the pipeline's functions.
@@ -111,7 +130,8 @@ def stored_crossovers():
 expected, explained = [], []
 for symbol in symbols:
     bars = [(r.bar_date, r.close) for r in
-            silver.where(F.col("symbol") == symbol).orderBy("bar_date").select("bar_date", "close").collect()]
+            silver.where((F.col("symbol") == symbol) & (F.col("bar_interval") == "1d"))
+            .orderBy("bar_date").select("bar_date", "close").collect()]
     def sma(i, size):
         return float(sum(Fraction(c) for _, c in bars[i - size + 1:i + 1]) / size)
     for i in range(200, len(bars)):

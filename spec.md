@@ -23,7 +23,7 @@ Sources: [homework README](https://github.com/EcZachly/medallion-architecture-la
 - R4. Zero-volume bars are accepted into `<prefix>_silver` (not quarantined). Silver reports a `zero_volume` warning count for the selected batch, calculated after conflict handling and reported even when it is zero.
 - R5. Gold reads only the published `<prefix>_silver` table and writes:
   - `<prefix>_gold_monthly`: the lab's monthly rollup, including `observed_sessions` and `total_volume`, per series and month. A zero-volume bar counts as one session with zero volume.
-  - `<prefix>_gold_crossovers`: one row per crossover event, with `source`, `symbol`, `bar_interval`, `bar_date`, `sma_50`, `sma_200`, and `signal_type`. The table is published even if it is empty.
+  - `<prefix>_gold_crossovers`, from `1d` bars only: one row per crossover event, with `source`, `symbol`, `bar_interval`, `bar_date`, `sma_50`, `sma_200`, and `signal_type`. The table is published even if it is empty.
     - `sma_50` and `sma_200` are the arithmetic means of `close` over the last 50 and 200 accepted bars in the series, including the current bar and any zero-volume bars. No calendar fills and no partial windows. Closes are averaged exactly as stored, and the mean is rounded once to the nearest double. Signals compare these published values.
     - Each session is compared with the previous observed session in the same series:
 
@@ -44,6 +44,7 @@ Sources: [homework README](https://github.com/EcZachly/medallion-architecture-la
   - weekday bar with fractional volume yields `fractional_volume`;
   - accepted zero-volume bar counts as 1 session and 0 volume in the monthly rollup;
   - `golden_cross` and `death_cross` each have a reproducible example showing previous and current SMA values;
+  - mixed `1d` and `1h` bars signal only on the daily series, while the monthly rollup keeps both intervals;
   - warm-up rows (before the 201st accepted bar) emit no event;
   - consecutive sessions strictly on the same side emit no event;
   - equal, near-equal, very small, and very large closes signal only when the published averages differ.
@@ -66,7 +67,7 @@ Sources: [homework README](https://github.com/EcZachly/medallion-architecture-la
   - Bronze wrote snapshots for the batch, and Silver processed that same `batch_id`;
   - accepted bar count per ticker, with sample dates and volumes, from published Silver;
   - quarantine counts by reason for the batch (or a statement that it has no rejects), and the `zero_volume` warning count;
-  - for one ticker and month, Gold `observed_sessions` and `total_volume` compared with the count and sum of the matching Silver rows;
+  - for one ticker and month, Gold `observed_sessions` and `total_volume` compared with the count and sum of the matching Silver rows, with the queries, batch ID, and contributing dates and volumes;
   - the stored crossover rows before and after replay, with every column at full precision, or the empty result;
   - a separate, labeled report for a live-fetch run if the main run used a saved download;
   - the before-and-after replay comparison for everything listed in R6;

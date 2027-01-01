@@ -1,5 +1,28 @@
 # Response to feedback
 
+# Second review
+
+## 1. Daily bars only for crossovers
+
+The crossover input is now filtered to `bar_interval = '1d'` before the SMA windows (`sma_by_session` in `bar_rules.py`). The monthly rollup is unchanged.
+
+A new inline check mixes `1d` and `1h` bars for one ticker. The daily series falls and the hourly series rises. Only the daily `death_cross` is published, and the rollup keeps both intervals. With the filter removed, the check fails because an hourly `golden_cross` appears.
+
+## 2. AAPL December 2026 reconciliation
+
+Both evidence files now show the Silver and Gold queries with full table names, the batch ID, and each contributing date and volume next to the same batch's Bronze value.
+
+The reported total is correct, and `yahoo_snapshot.json` is from the reported run:
+
+- The snapshot has 21 AAPL bars dated December 2026. Their volumes add up to 849,935,500, the published figure.
+- The `batch_id` is a hash of the snapshot contents. Recomputing it from the attached file gives the reported ID, `31fc1e90...0643455aa`. Bronze repeats this check whenever it loads the file, and stops if it does not match.
+
+## Databricks output as plain text
+
+`databricks-run.txt` is a plain-text copy of the exported notebook, with each cell's code, run times, and output. `databricks-yahoo-failure.md` has the text of the DNS errors, and the screenshots are in `screenshots/`.
+
+# First review
+
 ## 1. Stored crossover rows before and after replay
 
 Both evidence files now list every column of `gold_crossovers`, read from the table at full precision, before and after replay. A separate table adds the previous session's averages and the closes entering and leaving the 50-bar window.

@@ -8,7 +8,7 @@ Produced by `run_local.py` with a live Yahoo fetch on local Spark and Delta Lake
 | --- | --- |
 | catalog | `spark_catalog` |
 | schema | `default` |
-| prefix | `hw1_20270101_142715` |
+| prefix | `hw1_20270101_151318` |
 | symbols | `AAPL,MSFT,NVDA` |
 | start | `2023-01-01` |
 | end | `2026-12-31` |
@@ -24,9 +24,9 @@ Produced by `run_local.py` with a live Yahoo fetch on local Spark and Delta Lake
 
 | Ticker | From | To (exclusive) | Fetched at (UTC) | Raw bars |
 | --- | --- | --- | --- | --- |
-| AAPL | 2023-01-01 | 2026-12-31 | 2027-01-01T14:27:18.376739+00:00 | 1002 |
-| MSFT | 2023-01-01 | 2026-12-31 | 2027-01-01T14:27:18.376739+00:00 | 1002 |
-| NVDA | 2023-01-01 | 2026-12-31 | 2027-01-01T14:27:18.376739+00:00 | 1002 |
+| AAPL | 2023-01-01 | 2026-12-31 | 2027-01-01T15:13:22.965387+00:00 | 1002 |
+| MSFT | 2023-01-01 | 2026-12-31 | 2027-01-01T15:13:22.965387+00:00 | 1002 |
+| NVDA | 2023-01-01 | 2026-12-31 | 2027-01-01T15:13:22.965387+00:00 | 1002 |
 
 Bronze downloaded these directly from Yahoo Finance during this run.
 
@@ -68,12 +68,51 @@ The batch has no rejected rows.
 
 ## Monthly Gold reconciled to Silver
 
-AAPL, 2026-12:
+AAPL, 2026-12, batch `31fc1e905009ae8be9e3b479cb842a8ae9a9aecf15f754f321c8ae10643455aa`.
+
+```sql
+-- Silver
+SELECT bar_date, volume
+FROM `spark_catalog`.`default`.`hw1_20270101_151318_silver`
+WHERE symbol = 'AAPL' AND bar_interval = '1d' AND trunc(bar_date, 'MONTH') = DATE '2026-12-01'
+ORDER BY bar_date;
+
+-- Gold
+SELECT observed_sessions, total_volume
+FROM `spark_catalog`.`default`.`hw1_20270101_151318_gold_monthly`
+WHERE symbol = 'AAPL' AND bar_interval = '1d' AND bar_month = DATE '2026-12-01';
+```
+
+Silver rows returned, next to the same dates in this batch's Bronze snapshot:
+
+| Date | Silver volume | Bronze volume |
+| --- | --- | --- |
+| 2026-12-01 | 38,480,700 | 38,480,700 |
+| 2026-12-02 | 30,797,300 | 30,797,300 |
+| 2026-12-03 | 33,543,900 | 33,543,900 |
+| 2026-12-04 | 34,402,400 | 34,402,400 |
+| 2026-12-07 | 30,014,900 | 30,014,900 |
+| 2026-12-08 | 38,081,400 | 38,081,400 |
+| 2026-12-09 | 31,704,400 | 31,704,400 |
+| 2026-12-10 | 40,286,200 | 40,286,200 |
+| 2026-12-11 | 41,327,100 | 41,327,100 |
+| 2026-12-14 | 46,795,800 | 46,795,800 |
+| 2026-12-15 | 39,987,700 | 39,987,700 |
+| 2026-12-16 | 55,215,800 | 55,215,800 |
+| 2026-12-17 | 62,630,900 | 62,630,900 |
+| 2026-12-18 | 146,206,200 | 146,206,200 |
+| 2026-12-21 | 39,083,800 | 39,083,800 |
+| 2026-12-22 | 32,541,400 | 32,541,400 |
+| 2026-12-23 | 24,436,300 | 24,436,300 |
+| 2026-12-24 | 12,929,900 | 12,929,900 |
+| 2026-12-28 | 22,996,200 | 22,996,200 |
+| 2026-12-29 | 20,693,500 | 20,693,500 |
+| 2026-12-30 | 27,779,700 | 27,779,700 |
 
 | Source | Sessions | Total volume |
 | --- | --- | --- |
-| Gold | 21 | 849,935,500 |
-| Silver | 21 | 849,935,500 |
+| Silver rows above, added up | 21 | 849,935,500 |
+| Gold row | 21 | 849,935,500 |
 
 All 144 ticker-months match.
 
@@ -116,7 +155,7 @@ Duplicate bar keys in Silver after replay: **0**
 
 ## Stored crossover rows before replay
 
-Every column of `hw1_20270101_142715_gold_crossovers`, read from the table at full precision.
+Every column of `hw1_20270101_151318_gold_crossovers`, read from the table at full precision.
 
 | source | symbol | bar_interval | bar_date | sma_50 | sma_200 | signal_type |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -138,7 +177,7 @@ Every column of `hw1_20270101_142715_gold_crossovers`, read from the table at fu
 
 ## Stored crossover rows after replay
 
-Every column of `hw1_20270101_142715_gold_crossovers`, read from the table at full precision.
+Every column of `hw1_20270101_151318_gold_crossovers`, read from the table at full precision.
 
 | source | symbol | bar_interval | bar_date | sma_50 | sma_200 | signal_type |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -164,17 +203,17 @@ Writes recorded by Delta for this run's tables, including the replay.
 
 | Table | Version | Timestamp | Operation | Inserted | Updated | Output rows |
 | --- | --- | --- | --- | --- | --- | --- |
-| bronze | 0 | 2027-01-01 08:27:45.364000 | CREATE TABLE |  |  |  |
-| bronze | 1 | 2027-01-01 08:28:05.547000 | MERGE | 3 | 0 | 3 |
-| silver | 0 | 2027-01-01 08:28:37.444000 | CREATE TABLE |  |  |  |
-| silver | 1 | 2027-01-01 08:28:41.004000 | ADD CONSTRAINT |  |  |  |
-| silver | 2 | 2027-01-01 08:28:48.479000 | MERGE | 3006 | 0 | 3006 |
-| silver | 3 | 2027-01-01 08:29:51.388000 | MERGE | 0 | 3006 | 3006 |
-| quarantine | 0 | 2027-01-01 08:28:29.569000 | CREATE TABLE |  |  |  |
-| gold_monthly | 0 | 2027-01-01 08:28:58.192000 | CREATE OR REPLACE TABLE AS SELECT |  |  | 144 |
-| gold_monthly | 1 | 2027-01-01 08:29:58.961000 | CREATE OR REPLACE TABLE AS SELECT |  |  | 144 |
-| gold_crossovers | 0 | 2027-01-01 08:29:10.387000 | CREATE OR REPLACE TABLE AS SELECT |  |  | 15 |
-| gold_crossovers | 1 | 2027-01-01 08:30:07.451000 | CREATE OR REPLACE TABLE AS SELECT |  |  | 15 |
+| bronze | 0 | 2027-01-01 09:14:07.365000 | CREATE TABLE |  |  |  |
+| bronze | 1 | 2027-01-01 09:14:37.921000 | MERGE | 3 | 0 | 3 |
+| silver | 0 | 2027-01-01 09:15:13.555000 | CREATE TABLE |  |  |  |
+| silver | 1 | 2027-01-01 09:15:17.156000 | ADD CONSTRAINT |  |  |  |
+| silver | 2 | 2027-01-01 09:15:26.166000 | MERGE | 3006 | 0 | 3006 |
+| silver | 3 | 2027-01-01 09:16:30.438000 | MERGE | 0 | 3006 | 3006 |
+| quarantine | 0 | 2027-01-01 09:15:05.361000 | CREATE TABLE |  |  |  |
+| gold_monthly | 0 | 2027-01-01 09:15:36.266000 | CREATE OR REPLACE TABLE AS SELECT |  |  | 144 |
+| gold_monthly | 1 | 2027-01-01 09:16:40.038000 | CREATE OR REPLACE TABLE AS SELECT |  |  | 144 |
+| gold_crossovers | 0 | 2027-01-01 09:15:48.582000 | CREATE OR REPLACE TABLE AS SELECT |  |  | 15 |
+| gold_crossovers | 1 | 2027-01-01 09:16:50.474000 | CREATE OR REPLACE TABLE AS SELECT |  |  | 15 |
 
 ## Inline checks
 
@@ -197,6 +236,7 @@ Crossover results are listed as (bar number, signal, previous SMA 50, previous S
 | AAPL rollup (sessions, volume) | `(2, 1200.0)` | `(2, 1200.0)` |
 | Golden cross at bar 201, then same side for 20 bars | `[(201, 'golden_cross', 100.0, 100.0, 100.2, 100.05)]` | `[(201, 'golden_cross', 100.0, 100.0, 100.2, 100.05)]` |
 | Death cross at bar 201, then same side for 20 bars | `[(201, 'death_cross', 100.0, 100.0, 99.8, 99.95)]` | `[(201, 'death_cross', 100.0, 100.0, 99.8, 99.95)]` |
+| Mixed 1d and 1h bars: only the daily series signals, and the rollup keeps both intervals | `([('1d', 201, 'death_cross')], ['1d', '1h'])` | `([('1d', 201, 'death_cross')], ['1d', '1h'])` |
 | Warm-up: price jump at bar 150, only 200 bars | `[]` | `[]` |
 | Already above when the first sma_200 appears | `[]` | `[]` |
 | Equal averages throughout (flat 100.1) | `[]` | `[]` |

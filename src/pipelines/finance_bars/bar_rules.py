@@ -112,7 +112,8 @@ def _exact_mean():
 
 
 def sma_by_session(bars):
-    """Add current and previous SMAs, null until 50 or 200 accepted bars are available."""
+    """Add current and previous SMAs to daily bars, null until 50 or 200 bars are available."""
+    bars = bars.where("bar_interval = '1d'")  # crossover signals are daily only
     series = Window.partitionBy(*SERIES).orderBy("bar_date")
     mean = _exact_mean()
     result = bars.withColumn("session_number", F.row_number().over(series))

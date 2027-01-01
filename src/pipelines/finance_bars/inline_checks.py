@@ -19,10 +19,10 @@ def snapshot_rows(symbol, records):
     return ("inline", "yahoo", symbol, "1d", "2025-02-01", "2025-03-01", json.dumps(records))
 
 
-def close_series(spark, closes):
+def close_series(spark, closes, interval="1d"):
     """Build accepted bars on consecutive calendar days; only their order matters here."""
     first = date(2024, 1, 1)
-    rows = [("yahoo", "INLINE", "1d", first + timedelta(days=i), *(float(c),) * 4, 1000.0)
+    rows = [("yahoo", "INLINE", interval, first + timedelta(days=i), *(float(c),) * 4, 1000.0)
             for i, c in enumerate(closes)]
     return spark.createDataFrame(rows, """source string, symbol string, bar_interval string,
         bar_date date, open double, high double, low double, close double, volume double""")
@@ -82,6 +82,14 @@ def crossover_checks(spark):
         return [(n, s, a50 > a200 if s == "golden_cross" else a50 < a200)
                 for n, s, _, _, a50, a200 in events(closes)]
 
+    def mixed_intervals():
+        """Same ticker and dates in two intervals: daily falls, hourly rises."""
+        bars = close_series(spark, flat + [90.0] * 21).unionByName(
+            close_series(spark, flat + [110.0] * 21, interval="1h"))
+        found = [(r.bar_interval, r.session_number, r.signal_type)
+                 for r in crossover_details(bars).orderBy("bar_interval", "bar_date").collect()]
+        return found, sorted({r.bar_interval for r in monthly_rollup(bars).collect()})
+
     flat = [100.0] * 200
     step = math.ulp(100.0)  # the gap between 100.0 and the next double, about 1.4e-14
     return [
@@ -89,6 +97,8 @@ def crossover_checks(spark):
          [(201, "golden_cross", 100.0, 100.0, 100.2, 100.05)], events(flat + [110.0] * 21)),
         ("Death cross at bar 201, then same side for 20 bars",
          [(201, "death_cross", 100.0, 100.0, 99.8, 99.95)], events(flat + [90.0] * 21)),
+        ("Mixed 1d and 1h bars: only the daily series signals, and the rollup keeps both intervals",
+         ([("1d", 201, "death_cross")], ["1d", "1h"]), mixed_intervals()),
         ("Warm-up: price jump at bar 150, only 200 bars", [],
          events([100.0] * 149 + [110.0] * 51)),
         ("Already above when the first sma_200 appears", [],

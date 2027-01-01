@@ -1,9 +1,9 @@
 
 === job_driver ===
-{'catalog': 'spark_catalog', 'schema': 'default', 'prefix': 'hw1_20270101_142715', 'symbols': 'AAPL,MSFT,NVDA', 'start': '2023-01-01', 'end': '2026-12-31', 'snapshot_file': ''}
+{'catalog': 'spark_catalog', 'schema': 'default', 'prefix': 'hw1_20270101_151318', 'symbols': 'AAPL,MSFT,NVDA', 'start': '2023-01-01', 'end': '2026-12-31', 'snapshot_file': ''}
 
 === 01_bronze ===
-Bronze MERGE into `spark_catalog`.`default`.`hw1_20270101_142715_bronze` inserted 3 snapshot rows
+Bronze MERGE into `spark_catalog`.`default`.`hw1_20270101_151318_bronze` inserted 3 snapshot rows
 Bronze batch ID for Silver: 31fc1e905009ae8be9e3b479cb842a8ae9a9aecf15f754f321c8ae10643455aa
 +------+------+--------------+----------------------+
 |source|symbol|requested_from|requested_to_exclusive|
