@@ -15,7 +15,7 @@ The snapshot and report came from the same run. To check, search for `2024-04-03
 
 ## 2. Live-fetch run
 
-`evidence-live.md` is a run with `snapshot_file` blank. Bronze downloaded from Yahoo during that run. `evidence-live-output.txt` has the Bronze write and the Silver result with the same batch ID. It ran on local Spark and Delta Lake, because Databricks Free Edition blocks Yahoo. The saved-download run on Databricks stays separate, in `evidence.md`.
+`evidence-live.md` is a run with `snapshot_file` blank. Bronze downloaded from Yahoo during that run. `evidence-live-output.txt` has the Bronze write and the Silver result with the same batch ID. It ran on local Spark and Delta Lake, because Databricks Free Edition blocks Yahoo. The saved-download run on Databricks stays separate, in `evidence.md`. The notebook exported from that run, with its output, is `databricks-run.html`.
 
 ## 3. Averages no longer alter closes
 

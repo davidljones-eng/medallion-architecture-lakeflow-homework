@@ -2,7 +2,7 @@
 
 Produced by running `job_driver.py` on Databricks Free Edition (serverless compute, Unity Catalog) on 2027-01-01.
 
-Free Edition blocked Yahoo Finance: a live run failed in Bronze with `Could not resolve host: query2.finance.yahoo.com`, wrote nothing, and stopped the pipeline. This run therefore loaded a Yahoo download made earlier the same day with `fetch_snapshot.py`. To repeat it, set `snapshot_file` to `yahoo_snapshot.json`. A separate live-fetch run is in `evidence-live.md`.
+Free Edition blocked Yahoo Finance: a live run failed in Bronze with `Could not resolve host: query2.finance.yahoo.com`, wrote nothing, and stopped the pipeline. This run therefore loaded a Yahoo download made earlier the same day with `fetch_snapshot.py`. To repeat it, set `snapshot_file` to `yahoo_snapshot.json`. A separate live-fetch run is in `evidence-live.md`. The exported notebook from this run, with its output, is `databricks-run.html`.
 
 ## Run settings
 
@@ -10,7 +10,7 @@ Free Edition blocked Yahoo Finance: a live run failed in Bronze with `Could not 
 | --- | --- |
 | catalog | `workspace` |
 | schema | `default` |
-| prefix | `hw1_20270101_144246` |
+| prefix | `hw1_20270101_150123` |
 | symbols | `AAPL,MSFT,NVDA` |
 | start | `2023-01-01` |
 | end | `2026-12-31` |
@@ -118,7 +118,7 @@ Duplicate bar keys in Silver after replay: **0**
 
 ## Stored crossover rows before replay
 
-Every column of `hw1_20270101_144246_gold_crossovers`, read from the table at full precision.
+Every column of `hw1_20270101_150123_gold_crossovers`, read from the table at full precision.
 
 | source | symbol | bar_interval | bar_date | sma_50 | sma_200 | signal_type |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -140,7 +140,7 @@ Every column of `hw1_20270101_144246_gold_crossovers`, read from the table at fu
 
 ## Stored crossover rows after replay
 
-Every column of `hw1_20270101_144246_gold_crossovers`, read from the table at full precision.
+Every column of `hw1_20270101_150123_gold_crossovers`, read from the table at full precision.
 
 | source | symbol | bar_interval | bar_date | sma_50 | sma_200 | signal_type |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -166,19 +166,19 @@ Writes recorded by Delta for this run's tables, including the replay.
 
 | Table | Version | Timestamp | Operation | Inserted | Updated | Output rows |
 | --- | --- | --- | --- | --- | --- | --- |
-| bronze | 0 | 2027-01-01 14:43:23 | CREATE TABLE |  |  |  |
-| bronze | 1 | 2027-01-01 14:43:28 | MERGE | 3 | 0 | 3 |
-| silver | 0 | 2027-01-01 14:43:58 | CREATE TABLE |  |  |  |
-| silver | 1 | 2027-01-01 14:44:00 | ADD CONSTRAINT |  |  |  |
-| silver | 2 | 2027-01-01 14:44:03 | MERGE | 3006 | 0 | 3006 |
-| silver | 3 | 2027-01-01 14:45:40 | MERGE | 0 | 3006 | 3006 |
-| quarantine | 0 | 2027-01-01 14:43:54 | CREATE TABLE |  |  |  |
-| quarantine | 1 | 2027-01-01 14:43:57 | WRITE |  |  |  |
-| quarantine | 2 | 2027-01-01 14:45:36 | WRITE |  |  |  |
-| gold_monthly | 0 | 2027-01-01 14:44:31 | CREATE OR REPLACE TABLE AS SELECT |  |  | 144 |
-| gold_monthly | 1 | 2027-01-01 14:46:03 | CREATE OR REPLACE TABLE AS SELECT |  |  | 144 |
-| gold_crossovers | 0 | 2027-01-01 14:44:47 | CREATE OR REPLACE TABLE AS SELECT |  |  | 15 |
-| gold_crossovers | 1 | 2027-01-01 14:46:12 | CREATE OR REPLACE TABLE AS SELECT |  |  | 15 |
+| bronze | 0 | 2027-01-01 15:01:51 | CREATE TABLE |  |  |  |
+| bronze | 1 | 2027-01-01 15:01:56 | MERGE | 3 | 0 | 3 |
+| silver | 0 | 2027-01-01 15:02:25 | CREATE TABLE |  |  |  |
+| silver | 1 | 2027-01-01 15:02:27 | ADD CONSTRAINT |  |  |  |
+| silver | 2 | 2027-01-01 15:02:31 | MERGE | 3006 | 0 | 3006 |
+| silver | 3 | 2027-01-01 15:04:06 | MERGE | 0 | 3006 | 3006 |
+| quarantine | 0 | 2027-01-01 15:02:21 | CREATE TABLE |  |  |  |
+| quarantine | 1 | 2027-01-01 15:02:24 | WRITE |  |  |  |
+| quarantine | 2 | 2027-01-01 15:04:02 | WRITE |  |  |  |
+| gold_monthly | 0 | 2027-01-01 15:02:58 | CREATE OR REPLACE TABLE AS SELECT |  |  | 144 |
+| gold_monthly | 1 | 2027-01-01 15:04:29 | CREATE OR REPLACE TABLE AS SELECT |  |  | 144 |
+| gold_crossovers | 0 | 2027-01-01 15:03:15 | CREATE OR REPLACE TABLE AS SELECT |  |  | 15 |
+| gold_crossovers | 1 | 2027-01-01 15:04:39 | CREATE OR REPLACE TABLE AS SELECT |  |  | 15 |
 
 ## Inline checks
 

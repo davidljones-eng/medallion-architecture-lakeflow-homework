@@ -12,6 +12,7 @@ Solution to [Spark Homework 1](https://github.com/EcZachly/medallion-architectur
 | `fetch_yahoo.py` | Yahoo download with retries, and the saved-download loader |
 | `fetch_snapshot.py`, `yahoo_snapshot.json` | Saves a Yahoo download for workspaces that cannot reach Yahoo |
 | `evidence.md` | Databricks run, using a saved Yahoo download |
+| `databricks-run.html` | Notebook exported from that run, with its output |
 | `evidence-live.md`, `evidence-live-output.txt` | Live Yahoo run on local Spark, with its notebook output |
 | `lake-flow.md` | Diagram |
 | `run_local.py` | Runs the same notebooks on local Spark and Delta |
