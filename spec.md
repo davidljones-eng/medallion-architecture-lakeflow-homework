@@ -12,6 +12,7 @@ Sources: [homework README](https://github.com/EcZachly/medallion-architecture-la
 - R1. A single runnable entry point (Databricks job definition or driver notebook) executes Bronze -> Silver -> Gold in order with the same `catalog`, `schema`, and `prefix`, automatically passing `batch_id` from Bronze to Silver. Downstream stages do not run if an upstream stage fails.
 - R2. Bronze fetches Yahoo Finance daily bars for configured `symbols` (default `AAPL,MSFT,NVDA`) over `[start, end)` and writes raw snapshots to `<prefix>_bronze`.
   - `batch_id` is the lab's SHA-256 content hash, so identical downloads get the same ID and the insert-only merge keeps the first copy.
+  - Live download is the default. If the workspace cannot reach Yahoo, as on Databricks Free Edition, Bronze can load a saved Yahoo download (`snapshot_file`). The file must match the run's symbols and dates and its recorded content hash, and `evidence.md` must say it was used.
   - If any configured symbol still cannot be downloaded after limited retries, Bronze fails before writing anything or exposing a `batch_id`.
 - R3. Silver consumes the `batch_id` from Bronze and validates rows in strict order: lab baseline checks -> `weekend_session` -> `fractional_volume` -> conflict detection among the remaining bars.
   - **Weekend:** an otherwise valid Yahoo `1d` bar for `AAPL`, `MSFT`, or `NVDA` dated Saturday or Sunday is rejected. The rule does not apply to other symbols, because some (such as `BTC-USD`) trade on weekends.

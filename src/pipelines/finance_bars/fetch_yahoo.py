@@ -6,6 +6,7 @@ import logging
 import math
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 LOGGER = logging.getLogger(__name__)
@@ -35,6 +36,12 @@ def fetch_records(client, symbol, start, end):
     return records
 
 
+def batch_hash(pages, start, end):
+    """Hash (symbol, records) pairs and the date range into the batch ID."""
+    digest_input = ["yahoo", "1d", start.isoformat(), end.isoformat(), sorted(pages)]
+    return hashlib.sha256(json.dumps(digest_input, sort_keys=True, allow_nan=False).encode()).hexdigest()
+
+
 def fetch_pages(client, symbols, start, end):
     """Return one page per downloadable symbol; fail only if none can be downloaded."""
     client.config.debug.hide_exceptions = False
@@ -50,8 +57,7 @@ def fetch_pages(client, symbols, start, end):
         raise RuntimeError(f"No ticker could be downloaded: {'; '.join(failures)}")
 
     # Identical snapshots get the same batch ID even when downloaded at different times.
-    digest_input = ["yahoo", "1d", start.isoformat(), end.isoformat(), sorted(pages)]
-    batch_id = hashlib.sha256(json.dumps(digest_input, sort_keys=True, allow_nan=False).encode()).hexdigest()
+    batch_id = batch_hash(pages, start, end)
     fetched_at = datetime.now(timezone.utc).isoformat()
     return [
         dict(batch_id=batch_id, source="yahoo", symbol=symbol, bar_interval="1d",
@@ -80,3 +86,21 @@ def fetch_complete_pages(client, symbols, start, end, attempts=3, wait_seconds=5
             LOGGER.warning("Attempt %d of %d was incomplete. %s", attempt, attempts, problem)
             time.sleep(wait_seconds * 2 ** (attempt - 1))
     raise RuntimeError(f"Incomplete download after {attempts} attempts. {problem}")
+
+
+def load_snapshot(name, symbols, start, end):
+    """Load pages saved by fetch_snapshot.py, for workspaces that cannot reach Yahoo.
+
+    The file sits next to this module. It must match the requested tickers and dates, and its
+    contents must still produce the batch ID recorded at download time.
+    """
+    if Path(name).name != name:
+        raise ValueError("snapshot_file must be a file name in the notebook folder, not a path.")
+    pages = json.loads((Path(__file__).resolve().parent / name).read_text(encoding="utf-8"))
+    found = sorted((p["symbol"], p["requested_from"], p["requested_to_exclusive"]) for p in pages)
+    if found != sorted((s, start.isoformat(), end.isoformat()) for s in symbols):
+        raise ValueError(f"{name} does not match the requested symbols, start, and end. It holds {found}.")
+    digest = batch_hash([(p["symbol"], json.loads(p["payload"])) for p in pages], start, end)
+    if {p["batch_id"] for p in pages} != {digest}:
+        raise ValueError(f"{name} was changed after it was downloaded: its batch ID does not match.")
+    return pages

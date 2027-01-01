@@ -9,7 +9,8 @@ Solution to [Spark Homework 1](https://github.com/EcZachly/medallion-architectur
 | `04_verify.py` | Checks the published tables, replays the batch, and builds the evidence report |
 | `bar_rules.py` | Validation, rollup, and crossover logic |
 | `inline_checks.py` | Constructed cases that live data may not cover |
-| `fetch_yahoo.py` | Yahoo download with retries |
+| `fetch_yahoo.py` | Yahoo download with retries, and the saved-download loader |
+| `fetch_snapshot.py`, `yahoo_snapshot.json` | Saves a Yahoo download for workspaces that cannot reach Yahoo |
 | `evidence.md`, `lake-flow.md` | Run results and diagram |
 | `run_local.py` | Runs the same notebooks on local Spark and Delta |
 
@@ -21,6 +22,15 @@ Solution to [Spark Homework 1](https://github.com/EcZachly/medallion-architectur
 4. Run all cells. The last cell prints the evidence report as Markdown.
 
 Bronze installs `yfinance==1.9.0` itself and needs outbound access to Yahoo.
+
+### If Databricks cannot reach Yahoo
+
+Free Edition restricts outbound access, so Bronze can fail with `Could not resolve host`. Load a saved download instead:
+
+1. On a machine that can reach Yahoo, run `.venv/bin/python fetch_snapshot.py`. It writes `yahoo_snapshot.json` next to the notebooks. Commit the file.
+2. In `job_driver.py`, set `snapshot_file` to `yahoo_snapshot.json`, and keep the same `symbols`, `start`, and `end`.
+
+Bronze rejects the file if it does not match those settings or has been edited. The evidence report states that a saved download was used.
 
 ## Run locally
 

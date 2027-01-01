@@ -3,6 +3,7 @@
 # MAGIC # Entry point: Bronze -> Silver -> Gold -> Verify
 # MAGIC Run all cells. Bronze's batch ID goes to Silver automatically. If a stage fails, its error
 # MAGIC stops this notebook, so later stages do not run. Leave `prefix` blank to get a fresh one.
+# MAGIC If this workspace cannot reach Yahoo, set `snapshot_file` to `yahoo_snapshot.json`.
 
 # COMMAND ----------
 active_catalog, active_schema = spark.sql("SELECT current_catalog(), current_schema()").first()
@@ -13,6 +14,7 @@ for name, default in {
     "symbols": "AAPL,MSFT,NVDA",
     "start": "2023-01-01",
     "end": "2026-12-31",
+    "snapshot_file": "",
 }.items():
     dbutils.widgets.text(name, default)
 
@@ -22,7 +24,7 @@ from datetime import datetime, timezone
 TIMEOUT_SECONDS = 1800
 shared = {name: dbutils.widgets.get(name).strip() for name in ("catalog", "schema", "prefix")}
 shared["prefix"] = shared["prefix"] or datetime.now(timezone.utc).strftime("hw1_%Y%m%d_%H%M%S")
-fetch = {name: dbutils.widgets.get(name).strip() for name in ("symbols", "start", "end")}
+fetch = {name: dbutils.widgets.get(name).strip() for name in ("symbols", "start", "end", "snapshot_file")}
 if not fetch["start"] or not fetch["end"]:
     raise ValueError("Set start and end. The run needs at least 201 accepted bars per ticker.")
 print({**shared, **fetch})

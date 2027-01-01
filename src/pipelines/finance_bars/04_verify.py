@@ -9,6 +9,7 @@ active_catalog, active_schema = spark.sql("SELECT current_catalog(), current_sch
 for name, default in {
     "catalog": active_catalog, "schema": active_schema, "prefix": "", "batch_id": "",
     "symbols": "AAPL,MSFT,NVDA", "start": "", "end": "", "silver_result": "",
+    "snapshot_file": "",
 }.items():
     dbutils.widgets.text(name, default)
 
@@ -24,7 +25,7 @@ from inline_checks import run_inline_checks
 
 MIN_BARS = 201
 params = {name: dbutils.widgets.get(name).strip() for name in (
-    "catalog", "schema", "prefix", "symbols", "start", "end", "batch_id")}
+    "catalog", "schema", "prefix", "symbols", "start", "end", "snapshot_file", "batch_id")}
 shared = {name: params[name] for name in ("catalog", "schema", "prefix")}
 batch_id = params["batch_id"]
 first_result = json.loads(dbutils.widgets.get("silver_result"))
@@ -42,7 +43,7 @@ def md_table(header, rows):
 
 # COMMAND ----------
 section("Run settings", *md_table(("Parameter", "Value"), [
-    *((k, f"`{v}`") for k, v in params.items()), ("inject_bad_bar", "`no`"), ("run_storage_lab", "`no`"),
+    *((k, f"`{v}`" if v else "(blank)") for k, v in params.items()), ("inject_bad_bar", "`no`"), ("run_storage_lab", "`no`"),
     ("Spark version", f"`{spark.version}`")]), "", "`end` is exclusive.")
 
 pages = bronze.orderBy("symbol").collect()
@@ -50,7 +51,10 @@ assert [p.symbol for p in pages] == symbols, "Bronze does not hold one snapshot 
 section("Bronze snapshots for this batch", *md_table(
     ("Ticker", "From", "To (exclusive)", "Fetched at (UTC)", "Raw bars"),
     [(p.symbol, p.requested_from, p.requested_to_exclusive, p.fetched_at, len(json.loads(p.payload)))
-     for p in pages]))
+     for p in pages]), "",
+    f"These are real Yahoo Finance downloads, made outside this workspace by `fetch_snapshot.py` and "
+    f"loaded by Bronze from `{params['snapshot_file']}`." if params["snapshot_file"]
+    else "Bronze downloaded these directly from Yahoo Finance during this run.")
 
 # COMMAND ----------
 # Reclassify the saved Bronze batch and compare it with what Silver published.

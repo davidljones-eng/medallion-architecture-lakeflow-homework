@@ -62,6 +62,7 @@ def start_spark():
         .config("spark.sql.warehouse.dir", str(LOCAL / "warehouse"))
         .config("spark.driver.extraJavaOptions", f"-Dderby.system.home={LOCAL / 'metastore'}")
         .config("spark.driver.memory", "2g").config("spark.sql.shuffle.partitions", "4")
+        .config("spark.databricks.delta.snapshotPartitions", "2")  # default 50 is slow for tiny tables
         .config("spark.ui.enabled", "false").config("spark.ui.showConsoleProgress", "false")
         .enableHiveSupport()
     )
