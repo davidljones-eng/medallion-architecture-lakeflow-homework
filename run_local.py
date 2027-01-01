@@ -1,6 +1,6 @@
 """Run the Databricks notebooks on local Spark and Delta, at no cost.
 
-python run_local.py                          full pipeline, writes evidence.md
+python run_local.py                          full pipeline, writes .local/evidence.md
 python run_local.py --no-evidence symbols=AAPL,BAD   override any job_driver parameter
 """
 
@@ -82,11 +82,11 @@ def main():
     finally:
         spark.stop()
     if "--no-evidence" not in sys.argv:
-        (ROOT / "evidence.md").write_text(
+        (LOCAL / "evidence.md").write_text(
             "# Evidence\n\nProduced by `run_local.py` with live Yahoo Finance data on local Spark and "
             "Delta Lake, not on Databricks. `spark_catalog` is the local catalog, not Unity Catalog.\n\n"
             + report.rstrip() + "\n", encoding="utf-8")
-        print("Wrote evidence.md")
+        print(f"Wrote {LOCAL / 'evidence.md'}")
 
 
 if __name__ == "__main__":

@@ -1,21 +1,24 @@
 # Evidence
 
-Produced by `run_local.py` with live Yahoo Finance data on local Spark and Delta Lake, not on Databricks. `spark_catalog` is the local catalog, not Unity Catalog.
+Produced by running `job_driver.py` on Databricks Free Edition (serverless compute, Unity Catalog) on 2027-01-01.
+
+Free Edition blocked Yahoo Finance: a live run failed in Bronze with `Could not resolve host: query2.finance.yahoo.com`, wrote nothing, and stopped the pipeline. This run therefore loaded a Yahoo download made earlier the same day with `fetch_snapshot.py`. To repeat it, set `snapshot_file` to `yahoo_snapshot.json`.
 
 ## Run settings
 
 | Parameter | Value |
 | --- | --- |
-| catalog | `spark_catalog` |
+| catalog | `workspace` |
 | schema | `default` |
-| prefix | `hw1_20270101_051008` |
+| prefix | `hw1_20270101_123308` |
 | symbols | `AAPL,MSFT,NVDA` |
 | start | `2023-01-01` |
 | end | `2026-12-31` |
+| snapshot_file | `yahoo_snapshot.json` |
 | batch_id | `31fc1e905009ae8be9e3b479cb842a8ae9a9aecf15f754f321c8ae10643455aa` |
 | inject_bad_bar | `no` |
 | run_storage_lab | `no` |
-| Spark version | `4.2.1` |
+| Spark version | `4.2.0` |
 
 `end` is exclusive.
 
@@ -23,9 +26,11 @@ Produced by `run_local.py` with live Yahoo Finance data on local Spark and Delta
 
 | Ticker | From | To (exclusive) | Fetched at (UTC) | Raw bars |
 | --- | --- | --- | --- | --- |
-| AAPL | 2023-01-01 | 2026-12-31 | 2027-01-01T05:10:10.713605+00:00 | 1002 |
-| MSFT | 2023-01-01 | 2026-12-31 | 2027-01-01T05:10:10.713605+00:00 | 1002 |
-| NVDA | 2023-01-01 | 2026-12-31 | 2027-01-01T05:10:10.713605+00:00 | 1002 |
+| AAPL | 2023-01-01 | 2026-12-31 | 2027-01-01T12:20:13.482648+00:00 | 1002 |
+| MSFT | 2023-01-01 | 2026-12-31 | 2027-01-01T12:20:13.482648+00:00 | 1002 |
+| NVDA | 2023-01-01 | 2026-12-31 | 2027-01-01T12:20:13.482648+00:00 | 1002 |
+
+These are real Yahoo Finance downloads, made outside this workspace by `fetch_snapshot.py` and loaded by Bronze from `yahoo_snapshot.json`.
 
 ## Accepted bars in published Silver
 

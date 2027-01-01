@@ -42,7 +42,7 @@ python3 -m venv .venv
 .venv/bin/python run_local.py
 ```
 
-This writes `evidence.md` and keeps the tables in `.local/`. Override any parameter with `name=value`, for example `symbols=AAPL,MSFT start=2024-01-01`.
+This writes its report to `.local/evidence.md` and keeps the tables in `.local/`. The `evidence.md` in this folder is from the Databricks run. Override any parameter with `name=value`, for example `symbols=AAPL,MSFT start=2024-01-01`.
 
 ## Behavior to know about
 

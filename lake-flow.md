@@ -21,7 +21,7 @@ flowchart TD
     S --> A["Daily SMA 50 and SMA 200<br/>over accepted bars"] --> GC[("Gold<br/>prefix_gold_crossovers")]
 ```
 
-Quarantine feeds neither Gold table.
+Quarantine feeds neither Gold table. In the submitted run, the Yahoo download was made outside Databricks and Bronze loaded it from `yahoo_snapshot.json`, because Free Edition blocks Yahoo.
 
 ## Two bars traced through the flow
 
