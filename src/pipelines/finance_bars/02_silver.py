@@ -123,6 +123,7 @@ spark.sql(f"""
 stored = spark.table(silver)
 assert not stored.groupBy(*key).count().where("count > 1").take(1)
 assert not stored.where("symbol = '__DQ_TEST__'").take(1)
+print(f"Silver processed batch {batch_id}")
 print(f"Silver rows across all batches: {stored.count()}")
 
 if inject_bad_bar:

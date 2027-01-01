@@ -11,7 +11,9 @@ Solution to [Spark Homework 1](https://github.com/EcZachly/medallion-architectur
 | `inline_checks.py` | Constructed cases that live data may not cover |
 | `fetch_yahoo.py` | Yahoo download with retries, and the saved-download loader |
 | `fetch_snapshot.py`, `yahoo_snapshot.json` | Saves a Yahoo download for workspaces that cannot reach Yahoo |
-| `evidence.md`, `lake-flow.md` | Run results and diagram |
+| `evidence.md` | Databricks run, using a saved Yahoo download |
+| `evidence-live.md`, `evidence-live-output.txt` | Live Yahoo run on local Spark, with its notebook output |
+| `lake-flow.md` | Diagram |
 | `run_local.py` | Runs the same notebooks on local Spark and Delta |
 
 ## Run on Databricks
@@ -42,11 +44,11 @@ python3 -m venv .venv
 .venv/bin/python run_local.py
 ```
 
-This writes its report to `.local/evidence.md` and keeps the tables in `.local/`. The `evidence.md` in this folder is from the Databricks run. Override any parameter with `name=value`, for example `symbols=AAPL,MSFT start=2024-01-01`.
+This writes its report to `.local/evidence.md` and keeps the tables in `.local/`. The `evidence.md` in this folder is from the Databricks run, and `evidence-live.md` is a saved local run. Override any parameter with `name=value`, for example `symbols=AAPL,MSFT start=2024-01-01`.
 
 ## Behavior to know about
 
 - Bronze fails without writing if any ticker is still missing after 3 attempts. The lab skips failed tickers instead.
 - The weekend rule covers only AAPL, MSFT, and NVDA, because tickers such as `BTC-USD` trade on weekends.
-- SMAs use decimal averages. With floating point, a flat price can produce a false crossover from rounding.
+- SMAs average the closes exactly as stored in Silver and round once, to the nearest double. A plain floating-point average can produce a false crossover on a flat price. Signals compare the published SMA values.
 - Market holidays and stale prices are not checked.

@@ -24,7 +24,7 @@ Sources: [homework README](https://github.com/EcZachly/medallion-architecture-la
 - R5. Gold reads only the published `<prefix>_silver` table and writes:
   - `<prefix>_gold_monthly`: the lab's monthly rollup, including `observed_sessions` and `total_volume`, per series and month. A zero-volume bar counts as one session with zero volume.
   - `<prefix>_gold_crossovers`: one row per crossover event, with `source`, `symbol`, `bar_interval`, `bar_date`, `sma_50`, `sma_200`, and `signal_type`. The table is published even if it is empty.
-    - `sma_50` and `sma_200` are the arithmetic means of `close` over the last 50 and 200 accepted bars in the series, including the current bar and any zero-volume bars. No calendar fills and no partial windows.
+    - `sma_50` and `sma_200` are the arithmetic means of `close` over the last 50 and 200 accepted bars in the series, including the current bar and any zero-volume bars. No calendar fills and no partial windows. Closes are averaged exactly as stored, and the mean is rounded once to the nearest double. Signals compare these published values.
     - Each session is compared with the previous observed session in the same series:
 
       | `signal_type` | Previous session | Current session |
@@ -45,7 +45,8 @@ Sources: [homework README](https://github.com/EcZachly/medallion-architecture-la
   - accepted zero-volume bar counts as 1 session and 0 volume in the monthly rollup;
   - `golden_cross` and `death_cross` each have a reproducible example showing previous and current SMA values;
   - warm-up rows (before the 201st accepted bar) emit no event;
-  - consecutive sessions strictly on the same side emit no event.
+  - consecutive sessions strictly on the same side emit no event;
+  - equal, near-equal, very small, and very large closes signal only when the published averages differ.
 - R8. Deliverables are `01_bronze.py`, `02_silver.py`, `03_gold.py`, `fetch_yahoo.py` and any other local dependencies, the runnable job/driver with setup and launch instructions, `evidence.md`, and a lake-flow diagram (`lake-flow.md`, `.png`, `.svg`, or `.pdf`). R10 and R11 set out what the last two must show.
 - R9. The graded run uses this configuration and records it in `evidence.md`, along with the `batch_id` and any other run parameters:
 
@@ -66,7 +67,8 @@ Sources: [homework README](https://github.com/EcZachly/medallion-architecture-la
   - accepted bar count per ticker, with sample dates and volumes, from published Silver;
   - quarantine counts by reason for the batch (or a statement that it has no rejects), and the `zero_volume` warning count;
   - for one ticker and month, Gold `observed_sessions` and `total_volume` compared with the count and sum of the matching Silver rows;
-  - the crossover events, or the empty result;
+  - the stored crossover rows before and after replay, with every column at full precision, or the empty result;
+  - a separate, labeled report for a live-fetch run if the main run used a saved download;
   - the before-and-after replay comparison for everything listed in R6;
   - the results of the R7 checks, labeled as inline, with any files needed to rerun them and any screenshots it links to.
 - R11. The lake-flow diagram shows:

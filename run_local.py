@@ -81,10 +81,12 @@ def main():
         report = Notebook(spark).run("job_driver", 0, overrides)
     finally:
         spark.stop()
+    source = "saved Yahoo download" if overrides.get("snapshot_file") else "live Yahoo fetch"
     if "--no-evidence" not in sys.argv:
         (LOCAL / "evidence.md").write_text(
-            "# Evidence\n\nProduced by `run_local.py` with live Yahoo Finance data on local Spark and "
-            "Delta Lake, not on Databricks. `spark_catalog` is the local catalog, not Unity Catalog.\n\n"
+            f"# Evidence: {source}, local Spark\n\nProduced by `run_local.py` with a {source} on local "
+            "Spark and Delta Lake, not on Databricks. `spark_catalog` is the local catalog, not Unity "
+            "Catalog.\n\n"
             + report.rstrip() + "\n", encoding="utf-8")
         print(f"Wrote {LOCAL / 'evidence.md'}")
 

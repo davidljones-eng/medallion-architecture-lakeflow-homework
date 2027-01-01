@@ -112,11 +112,12 @@ CREATE TABLE IF NOT EXISTS {bronze} (
 ) USING DELTA
 """)
 pages.createOrReplaceTempView("lab_input_pages")
-spark.sql(f"""
+written = spark.sql(f"""
   MERGE INTO {bronze} t USING lab_input_pages s
   ON t.batch_id = s.batch_id AND t.source = s.source AND t.symbol = s.symbol
   WHEN NOT MATCHED THEN INSERT *
-""")
+""").first()
+print(f"Bronze MERGE into {bronze} inserted {written.num_inserted_rows} snapshot rows")
 print(f"Bronze batch ID for Silver: {batch_id}")
 display(spark.table(bronze).where(F.col("batch_id") == batch_id)
         .select("source", "symbol", "requested_from", "requested_to_exclusive").orderBy("symbol"))

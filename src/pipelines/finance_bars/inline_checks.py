@@ -1,6 +1,7 @@
 """Inline Spark checks for quality rules and signals. They never touch the live tables."""
 
 import json
+import math
 from datetime import date, timedelta
 
 from bar_rules import (accepted_bars, classify_bars, crossover_details, monthly_rollup,
@@ -76,7 +77,13 @@ def crossover_checks(spark):
         return [(r.session_number, r.signal_type, r.prev_sma_50, r.prev_sma_200, r.sma_50, r.sma_200)
                 for r in rows]
 
+    def signals(closes):
+        """Return (bar, signal, whether the published averages themselves show the cross)."""
+        return [(n, s, a50 > a200 if s == "golden_cross" else a50 < a200)
+                for n, s, _, _, a50, a200 in events(closes)]
+
     flat = [100.0] * 200
+    step = math.ulp(100.0)  # the gap between 100.0 and the next double, about 1.4e-14
     return [
         ("Golden cross at bar 201, then same side for 20 bars",
          [(201, "golden_cross", 100.0, 100.0, 100.2, 100.05)], events(flat + [110.0] * 21)),
@@ -87,6 +94,19 @@ def crossover_checks(spark):
         ("Already above when the first sma_200 appears", [],
          events([100.0] * 150 + [110.0] * 55)),
         ("Equal averages throughout (flat 100.1)", [], events([100.1] * 230)),
+        ("Near-equal: sma_50 one double step above sma_200", [(201, "golden_cross", True)],
+         signals(flat + [100.0 + 50 * step])),
+        ("Near-equal: sma_50 one double step below sma_200", [(201, "death_cross", True)],
+         signals(flat + [100.0 - 50 * step])),
+        ("Near-equal: gap too small for a double, so the published averages are equal", [],
+         signals(flat + [100.0 + step])),
+        ("Above, then exactly equal at bar 251 (both 100.06, no signal), then above",
+         [(201, "golden_cross", True), (252, "golden_cross", True)],
+         signals(flat + [109.0] + [100.0] * 49 + [103.0, 200.0])),
+        ("Very small closes (1e-12)", [(201, "golden_cross", True)],
+         signals([1e-12] * 200 + [1.1e-12])),
+        ("Very large closes (1e300)", [(201, "death_cross", True)],
+         signals([1e300] * 200 + [0.9e300])),
     ]
 
 

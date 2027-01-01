@@ -19,8 +19,7 @@ from fractions import Fraction
 
 from pyspark.sql import functions as F
 
-from bar_rules import (COLUMNS, KEY, accepted_bars, classify_bars, crossover_details, parse_batch,
-                       table_namer)
+from bar_rules import (COLUMNS, KEY, accepted_bars, classify_bars, parse_batch, table_namer)
 from inline_checks import run_inline_checks
 
 MIN_BARS = 201
@@ -103,26 +102,37 @@ section("Monthly Gold reconciled to Silver", f"{pick[0]}, {pick[1]:%Y-%m}:", "",
     "", f"All {len(gold_rows)} ticker-months match.")
 
 # COMMAND ----------
-# Recompute the signals in plain Python with exact fractions, independently of the Spark logic.
-expected = []
+# Recompute signals and SMAs in plain Python from Silver closes, without the pipeline's functions.
+CROSSOVER_COLUMNS = ("source", "symbol", "bar_interval", "bar_date", "sma_50", "sma_200", "signal_type")
+def stored_crossovers():
+    rows = spark.table(table("gold_crossovers")).select(*CROSSOVER_COLUMNS).orderBy("symbol", "bar_date")
+    return [tuple(r) for r in rows.collect()]
+
+expected, explained = [], []
 for symbol in symbols:
-    bars = [(r.bar_date, Fraction(r.close)) for r in
+    bars = [(r.bar_date, r.close) for r in
             silver.where(F.col("symbol") == symbol).orderBy("bar_date").select("bar_date", "close").collect()]
-    def gap(i):
-        return sum(c for _, c in bars[i - 49:i + 1]) / 50 - sum(c for _, c in bars[i - 199:i + 1]) / 200
+    def sma(i, size):
+        return float(sum(Fraction(c) for _, c in bars[i - size + 1:i + 1]) / size)
     for i in range(200, len(bars)):
-        before, now = gap(i - 1), gap(i)
-        if before <= 0 < now or now < 0 <= before:
-            expected.append((symbol, bars[i][0], "golden_cross" if now > 0 else "death_cross"))
-events = spark.table(table("gold_crossovers")).orderBy("symbol", "bar_date").collect()
-assert [(e.symbol, e.bar_date, e.signal_type) for e in events] == expected, "Crossovers do not match."
-details = crossover_details(silver).orderBy("symbol", "bar_date").collect()
-section("Published crossover events", *(md_table(
-    ("Ticker", "Date", "Bar no.", "Signal", "Previous SMA 50", "Previous SMA 200", "SMA 50", "SMA 200"),
-    [(d.symbol, d.bar_date, d.session_number, d.signal_type,
-      *(f"{v:.4f}" for v in (d.prev_sma_50, d.prev_sma_200, d.sma_50, d.sma_200))) for d in details])
-    if events else ["The table is published and empty."]),
-    "", "An independent plain-Python calculation from Silver gives the same events.")
+        old50, old200, new50, new200 = sma(i - 1, 50), sma(i - 1, 200), sma(i, 50), sma(i, 200)
+        if (old50 <= old200 and new50 > new200) or (old50 >= old200 and new50 < new200):
+            signal = "golden_cross" if new50 > new200 else "death_cross"
+            expected.append(("yahoo", symbol, "1d", bars[i][0], new50, new200, signal))
+            (day, added), (dropped_day, dropped) = bars[i], bars[i - 50]
+            explained.append((symbol, day, i + 1, signal, f"{old50:.4f}", f"{old200:.4f}",
+                              f"{new50:.4f}", f"{new200:.4f}", f"{added:.2f}", f"{dropped:.2f} ({dropped_day})",
+                              f"{(added - dropped) / 50:+.4f}", f"{new50 - old50:+.4f}"))
+stored_before = stored_crossovers()
+assert stored_before == expected, "Stored crossovers differ from the plain-Python calculation."
+section("Crossover events explained",
+        "Each event in the stored table, with the previous session's averages. The last two columns "
+        "should agree: SMA 50 moves by (close added - close dropped) / 50.", "",
+        *(md_table(("Ticker", "Date", "Bar no.", "Signal", "Previous SMA 50", "Previous SMA 200", "SMA 50",
+                    "SMA 200", "Close added", "Close dropped from the 50-bar window",
+                    "(added - dropped) / 50", "SMA 50 change"), explained)
+          if explained else ["The table is published and empty."]),
+        "", "A plain-Python calculation from Silver closes matches every stored date, signal, and SMA exactly.")
 
 # COMMAND ----------
 OUTPUTS = ("silver", "quarantine", "gold_monthly", "gold_crossovers")
@@ -148,6 +158,22 @@ section("Replay", "Silver and Gold were rerun from the saved Bronze batch withou
         *md_table(("Table", "Rows before", "Rows after", "Contents identical"),
                   [(n, len(before[n]), len(after[n]), "yes") for n in OUTPUTS]),
         "", f"Duplicate bar keys in Silver after replay: **{duplicates}**")
+
+stored_after = stored_crossovers()
+assert stored_before == stored_after, "Stored crossover rows changed on replay."
+for label, rows in (("before", stored_before), ("after", stored_after)):
+    section(f"Stored crossover rows {label} replay",
+            f"Every column of `{shared['prefix']}_gold_crossovers`, read from the table at full precision.", "",
+            *(md_table(CROSSOVER_COLUMNS, rows) if rows else ["The table is published and empty."]))
+
+history = []
+for name in ("bronze", *OUTPUTS):
+    for h in spark.sql(f"DESCRIBE HISTORY {table(name)}").orderBy("version").collect():
+        metrics = h.operationMetrics or {}
+        history.append((name, h.version, h.timestamp, h.operation, metrics.get("numTargetRowsInserted", ""),
+                        metrics.get("numTargetRowsUpdated", ""), metrics.get("numOutputRows", "")))
+section("Delta table history", "Writes recorded by Delta for this run's tables, including the replay.", "",
+        *md_table(("Table", "Version", "Timestamp", "Operation", "Inserted", "Updated", "Output rows"), history))
 
 # COMMAND ----------
 section("Inline checks", "These use constructed rows, not live data, and call the same functions as "

@@ -97,17 +97,31 @@ def monthly_rollup(bars):
     )
 
 
+def _exact_mean():
+    """Return a UDF for the arithmetic mean of doubles, rounded once to the nearest double.
+
+    Closes are used exactly as stored in Silver, at any size a double can hold. A plain
+    floating-point average rounds at every step, so a flat price of 100.1 gives different 50- and
+    200-bar averages and a false cross. The function is nested so Spark sends its code to the
+    workers, which may not be able to import this file.
+    """
+    def mean(closes):
+        from fractions import Fraction
+        return float(sum(map(Fraction, closes)) / len(closes))
+    return F.udf(mean, "double")
+
+
 def sma_by_session(bars):
     """Add current and previous SMAs, null until 50 or 200 accepted bars are available."""
     series = Window.partitionBy(*SERIES).orderBy("bar_date")
-    # Binary floating point can make equal averages differ in the last digit and emit a false
-    # cross. At scale 10, decimal averages over 50 and 200 rows are exact.
-    result = bars.withColumn("exact_close", F.col("close").cast("decimal(28,10)")).withColumn(
-        "session_number", F.row_number().over(series))
+    mean = _exact_mean()
+    result = bars.withColumn("session_number", F.row_number().over(series))
     for size in (50, 200):
         window = series.rowsBetween(-(size - 1), 0)
+        result = result.withColumn(f"closes_{size}", F.collect_list("close").over(window))
+    for size in (50, 200):
         result = result.withColumn(f"sma_{size}", F.when(
-            F.col("session_number") >= size, F.avg("exact_close").over(window)))
+            F.col("session_number") >= size, mean(f"closes_{size}"))).drop(f"closes_{size}")
     for size in (50, 200):
         result = result.withColumn(f"prev_sma_{size}", F.lag(f"sma_{size}").over(series))
     return result
@@ -124,8 +138,7 @@ def crossover_details(bars):
     )
     smas = ("prev_sma_50", "prev_sma_200", "sma_50", "sma_200")
     return (sma_by_session(bars).withColumn("signal_type", signal).where("signal_type IS NOT NULL")
-            .select(*KEY, "session_number", *(F.col(c).cast("double").alias(c) for c in smas),
-                    "signal_type"))
+            .select(*KEY, "session_number", *smas, "signal_type"))
 
 
 def crossover_events(bars):
